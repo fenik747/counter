@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Material Smart Counter</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+  body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: #fff; }
+  #reader video { max-height: 190px !important; object-fit: cover !important; }
+</style>
+</head>
+<body>
+<div id="bg" style="font-family:Arial;text-align:center;padding:8px 12px;max-width:600px;margin:auto;transition:0.2s;">
+  <div style="background:#003366;color:#fff;padding:8px;border-radius:10px;margin-bottom:8px;">
+    <h2 style="margin:0;font-size:20px;letter-spacing:1px;">MATERIAL SMART COUNTER</h2>
+    <div style="font-size:12px;color:#ffd700;margin-top:3px;font-weight:bold;">Created by: Tuan.NQ</div>
+  </div>
+  <div style="display:flex;justify-content:space-around;align-items:center;background:#f4f6f9;padding:8px;border-radius:10px;margin-bottom:8px;border:2px solid #dcdcdc;">
+    <div><div style="font-size:12px;color:#555;font-weight:bold;">TOTAL QTY</div><div id="t" style="color:#d9534f;font-size:38px;font-weight:bold;">0</div></div>
+    <div style="border-left:2px solid #ccc;height:40px;"></div>
+    <div><div style="font-size:12px;color:#555;font-weight:bold;">BOXES</div><div id="c" style="color:#0275d8;font-size:38px;font-weight:bold;">0</div></div>
+  </div>
+  <div id="reader" style="width:100%;min-height:170px;max-height:190px;margin:auto;border:3px solid #003366;border-radius:10px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;">
+    <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;">BẬT CAMERA</button>
+  </div>
+  <div style="display:flex;gap:6px;margin:8px 0;">
+    <button id="mAuto" onclick="setM(1)" style="flex:1;padding:8px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:6px;background:#003366;color:#fff;">CHẾ ĐỘ: TỰ ĐỘNG</button>
+    <button id="mMan" onclick="setM(0)" style="flex:1;padding:8px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:6px;background:#fff;color:#003366;">CHẾ ĐỘ: BẤM NÚT</button>
+    <button id="btnRs" onclick="rs()" style="padding:8px 12px;font-size:14px;background:#d9534f;color:#fff;border:none;border-radius:6px;font-weight:bold;">RESET</button>
+  </div>
+  <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
+  <div style="background:#fff;border:1px solid #ccc;border-radius:8px;height:180px;overflow-y:auto;padding:5px 12px;text-align:left;">
+    <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
+  </div>
+</div>
+
+<script>
+window.items=[];window.mode=1;window.ready=false;window.last=0;window.rsWait=false;
+window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioContext)();let osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=1200;osc.connect(ctx.destination);osc.start();setTimeout(()=>osc.stop(),120);}catch(e){}};
+window.setM=function(m){window.mode=m;window.ready=false;window.last=0;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
+window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
+window.render=function(){let tot=window.items.reduce((a,b)=>a+b,0);document.getElementById('t').innerText=tot.toLocaleString();document.getElementById('c').innerText=window.items.length;let html='';for(let i=window.items.length-1;i>=0;i--){html+='<li style="padding:7px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><span><b>Box #'+(i+1)+':</b> '+window.items[i].toLocaleString()+' pcs</span><button onclick="del('+i+')" style="background:#ff4d4d;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:14px;">Del</button></li>';}document.getElementById('l').innerHTML=html;};
+window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)return;if(window.mode===0){if(!window.ready)return;window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';}else{if(n===window.last)return;window.last=n;}window.items.push(n);window.beep();document.getElementById('bg').style.background='#a8f0c6';setTimeout(()=>{document.getElementById('bg').style.background='transparent';},300);window.render();};
+window.del=function(idx){window.items.splice(idx,1);window.last=0;window.render();};
+window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.last=0;window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
+window.startCam=function(){const h=new Html5Qrcode('reader');h.start({facingMode:'environment'},{fps:20,qrbox:{width:280,height:80},experimentalFeatures:{useBarCodeDetectorIfSupported:true},videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}},function(txt){window.add(txt);},function(err){});};
+window.onload=function(){window.startCam();};
+</script>
+</body>
+</html>
