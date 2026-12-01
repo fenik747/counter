@@ -7,7 +7,9 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
   body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: #fff; }
-  #reader video { max-height: 190px !important; object-fit: cover !important; }
+  #reader { position: relative; }
+  #reader video { max-height: 250px !important; width: 100% !important; object-fit: cover !important; transition: transform 0.2s; }
+  .laser { position: absolute; top: 50%; left: 5%; width: 90%; height: 2px; background: rgba(255, 0, 0, 0.7); box-shadow: 0 0 8px red; z-index: 10; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -16,21 +18,32 @@
     <h2 style="margin:0;font-size:20px;letter-spacing:1px;">MATERIAL SMART COUNTER</h2>
     <div style="font-size:12px;color:#ffd700;margin-top:3px;font-weight:bold;">Created by: Tuan.NQ</div>
   </div>
-  <div style="display:flex;justify-content:space-around;align-items:center;background:#f4f6f9;padding:8px;border-radius:10px;margin-bottom:8px;border:2px solid #dcdcdc;">
-    <div><div style="font-size:12px;color:#555;font-weight:bold;">TOTAL QTY</div><div id="t" style="color:#d9534f;font-size:38px;font-weight:bold;">0</div></div>
+  <div style="display:flex;justify-content:space-around;align-items:center;background:#f4f6f9;padding:6px;border-radius:10px;margin-bottom:8px;border:2px solid #dcdcdc;">
+    <div><div style="font-size:12px;color:#555;font-weight:bold;">TOTAL QTY</div><div id="t" style="color:#d9534f;font-size:36px;font-weight:bold;">0</div></div>
     <div style="border-left:2px solid #ccc;height:40px;"></div>
-    <div><div style="font-size:12px;color:#555;font-weight:bold;">BOXES</div><div id="c" style="color:#0275d8;font-size:38px;font-weight:bold;">0</div></div>
+    <div><div style="font-size:12px;color:#555;font-weight:bold;">BOXES</div><div id="c" style="color:#0275d8;font-size:36px;font-weight:bold;">0</div></div>
   </div>
-  <div id="reader" style="width:100%;min-height:170px;max-height:190px;margin:auto;border:3px solid #003366;border-radius:10px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;">
-    <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;">BẬT CAMERA</button>
+  
+  <div id="reader" style="width:100%;min-height:230px;max-height:250px;margin:auto;border:3px solid #003366;border-radius:10px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;">
+    <div class="laser"></div>
+    <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
+
+  <!-- Thanh phóng to (Zoom) giúp đọc mã nhỏ từ xa cực nét -->
+  <div style="display:flex;align-items:center;justify-content:center;gap:8px;background:#eef2f7;padding:5px 10px;border-radius:6px;margin-top:6px;">
+    <span style="font-size:13px;font-weight:bold;color:#003366;">PHÓNG TO (ZOOM):</span>
+    <button onclick="setZ(1)" id="z1" style="padding:4px 12px;font-weight:bold;border-radius:4px;border:1px solid #003366;background:#003366;color:#fff;">1x</button>
+    <button onclick="setZ(1.6)" id="z2" style="padding:4px 12px;font-weight:bold;border-radius:4px;border:1px solid #003366;background:#fff;color:#003366;">1.6x (Khuyên dùng)</button>
+    <button onclick="setZ(2.2)" id="z3" style="padding:4px 12px;font-weight:bold;border-radius:4px;border:1px solid #003366;background:#fff;color:#003366;">2.2x</button>
+  </div>
+
   <div style="display:flex;gap:6px;margin:8px 0;">
     <button id="mAuto" onclick="setM(1)" style="flex:1;padding:8px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:6px;background:#003366;color:#fff;">CHẾ ĐỘ: TỰ ĐỘNG</button>
     <button id="mMan" onclick="setM(0)" style="flex:1;padding:8px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:6px;background:#fff;color:#003366;">CHẾ ĐỘ: BẤM NÚT</button>
     <button id="btnRs" onclick="rs()" style="padding:8px 12px;font-size:14px;background:#d9534f;color:#fff;border:none;border-radius:6px;font-weight:bold;">RESET</button>
   </div>
   <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
-  <div style="background:#fff;border:1px solid #ccc;border-radius:8px;height:180px;overflow-y:auto;padding:5px 12px;text-align:left;">
+  <div style="background:#fff;border:1px solid #ccc;border-radius:8px;height:160px;overflow-y:auto;padding:5px 12px;text-align:left;">
     <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
   </div>
 </div>
@@ -40,11 +53,42 @@ window.items=[];window.mode=1;window.ready=false;window.last=0;window.rsWait=fal
 window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioContext)();let osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=1200;osc.connect(ctx.destination);osc.start();setTimeout(()=>osc.stop(),120);}catch(e){}};
 window.setM=function(m){window.mode=m;window.ready=false;window.last=0;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
+
+// Hàm Phóng to (Kết hợp cả phần cứng Camera lẫn phóng to khung hình)
+window.setZ=function(z){
+  ['z1','z2','z3'].forEach(id=>{document.getElementById(id).style.background='#fff';document.getElementById(id).style.color='#003366';});
+  let activeId = z===1?'z1':(z===1.6?'z2':'z3');
+  document.getElementById(activeId).style.background='#003366';
+  document.getElementById(activeId).style.color='#fff';
+  
+  let v = document.querySelector('#reader video');
+  if(v){
+    let track = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
+    if(track && track.getCapabilities && track.getCapabilities().zoom){
+      track.applyConstraints({advanced: [{zoom: z}]}).catch(()=>{v.style.transform='scale('+z+')';});
+    } else {
+      v.style.transform='scale('+z+')';
+    }
+  }
+};
+
 window.render=function(){let tot=window.items.reduce((a,b)=>a+b,0);document.getElementById('t').innerText=tot.toLocaleString();document.getElementById('c').innerText=window.items.length;let html='';for(let i=window.items.length-1;i>=0;i--){html+='<li style="padding:7px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><span><b>Box #'+(i+1)+':</b> '+window.items[i].toLocaleString()+' pcs</span><button onclick="del('+i+')" style="background:#ff4d4d;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:14px;">Del</button></li>';}document.getElementById('l').innerHTML=html;};
 window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)return;if(window.mode===0){if(!window.ready)return;window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';}else{if(n===window.last)return;window.last=n;}window.items.push(n);window.beep();document.getElementById('bg').style.background='#a8f0c6';setTimeout(()=>{document.getElementById('bg').style.background='transparent';},300);window.render();};
 window.del=function(idx){window.items.splice(idx,1);window.last=0;window.render();};
 window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.last=0;window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
-window.startCam=function(){const h=new Html5Qrcode('reader');h.start({facingMode:'environment'},{fps:20,qrbox:{width:280,height:80},experimentalFeatures:{useBarCodeDetectorIfSupported:true},videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}},function(txt){window.add(txt);},function(err){});};
+
+window.startCam=function(){
+  const h=new Html5Qrcode('reader');
+  // Mở rộng khung quét ra 88% chiều ngang và 65% chiều dọc + nâng độ phân giải lên 2K để bắt mã nhỏ từ xa
+  h.start({facingMode:'environment'},{
+    fps:25,
+    qrbox: function(w, h){ return {width: Math.floor(w*0.88), height: Math.floor(h*0.65)}; },
+    experimentalFeatures:{useBarCodeDetectorIfSupported:true},
+    videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}
+  },function(txt){window.add(txt);},function(err){}).then(()=>{
+    setTimeout(()=>{window.setZ(1.6);}, 500); // Tự động bật mức Zoom 1.6x chuẩn nhất cho mã nhỏ
+  });
+};
 window.onload=function(){window.startCam();};
 </script>
 </body>
