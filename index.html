@@ -7,9 +7,13 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
-  #reader { position: relative; }
-  /* GIỮ NGUYÊN 100% CSS CỦA BẢN 06:05 ĐỂ ĐẢM BẢO QUÉT SIÊU NHẠY */
-  #reader video { max-height: 250px !important; width: 100% !important; object-fit: cover !important; transform: scale(2.2); transform-origin: center center; }
+  
+  /* Khung Camera mở rộng chiều cao (280px) và lấp đầy chiều ngang để nhìn rõ toàn cảnh chồng hộp */
+  #reader { position: relative; width: 100%; height: 280px; margin: auto; border: 3px solid #003366; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 4px 10px rgba(0,0,0,0.12); }
+  #reader video { width: 100% !important; height: 280px !important; object-fit: cover !important; }
+  
+  /* Tắt lớp màn đen che khuất tầm nhìn xung quanh, chỉ giữ lại 4 góc ngắm trắng thanh thoát rộng toàn màn hình */
+  #qr-shaded-region { border-color: rgba(0, 0, 0, 0.15) !important; }
 </style>
 </head>
 <body>
@@ -34,10 +38,8 @@
     </div>
   </div>
   
-  <!-- GIỮ NGUYÊN 100% #reader CỦA BẢN 06:05 -->
-  <div id="reader" style="width:100%;min-height:230px;max-height:250px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
-    <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
-  </div>
+  <!-- Khung Camera Rộng & Sáng Rõ Toàn Khung -->
+  <div id="reader"></div>
 
   <!-- Nút điều khiển -->
   <div style="display:flex;gap:8px;margin:10px 0;">
@@ -48,8 +50,8 @@
   
   <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:10px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
   
-  <!-- Khung danh sách cao rộng, tô nổi bật hộp mới nhất -->
-  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:250px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+  <!-- Khung danh sách -->
+  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:230px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
     <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
   </div>
 </div>
@@ -60,16 +62,13 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// GIỮ NGUYÊN 100% HÀM LOCKZOOM CỦA BẢN 06:05 (scale(1) để đồng bộ tuyệt đối giữa mắt nhìn và thuật toán)
+// Sử dụng đúng Zoom phần cứng 2.2x gốc của ống kính iPad (Không dùng scale CSS làm vỡ/lệch hình)
 window.lockZoom=function(){
   let v = document.querySelector('#reader video');
   if(v){
-    v.style.transform = 'scale(2.2)';
     let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
     if(tr && tr.getCapabilities && tr.getCapabilities().zoom){
-      tr.applyConstraints({advanced: [{zoom: 2.2}]}).then(()=>{
-        v.style.transform = 'scale(1)';
-      }).catch(()=>{});
+      tr.applyConstraints({advanced: [{zoom: 2.2}]}).catch(()=>{});
     }
   }
 };
@@ -93,12 +92,12 @@ window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){w
 
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
-  // Thu gọn chiều ngang 4 góc ngoặc trắng (w*0.54) cho nằm vừa khít vào vùng hình ảnh ở giữa mà vẫn giữ vùng quét dọc rộng
+  // Mở rộng vùng nhận diện qrbox ra 92% chiều ngang và 82% chiều dọc + aspectRatio 1.77 để tràn kín khung ngang
   h.start({facingMode:'environment'},{
     fps:25,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.54), height: Math.floor(h*0.72)}; },
-    experimentalFeatures:{useBarCodeDetectorIfSupported:true},
-    videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}
+    aspectRatio: 1.777778,
+    qrbox: function(w, h){ return {width: Math.floor(w*0.92), height: Math.floor(h*0.82)}; },
+    experimentalFeatures:{useBarCodeDetectorIfSupported:true}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
     window.lockZoom();
     setTimeout(window.lockZoom, 500);
