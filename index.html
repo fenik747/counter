@@ -6,189 +6,92 @@
 <title>Material Smart Counter</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
-  body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f0f3f7; }
-  
-  /* Khung Camera chuẩn tỷ lệ, cắt bỏ hoàn toàn 2 viền đen thừa */
-  .cam-box { position: relative; width: 100%; height: 230px; border-radius: 12px; overflow: hidden; border: 3px solid #003366; background: #000; margin-bottom: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.12); }
-  #reader { width: 100% !important; height: 230px !important; border: none !important; overflow: hidden !important; }
-  /* Phóng to chiều ngang video lấp đầy 100% khung hình, triệt tiêu 2 dải đen */
-  #reader video { width: 100% !important; height: 230px !important; object-fit: cover !important; transform: scale(2.4) !important; transform-origin: center center !important; }
-  #qr-shaded-region { display: none !important; }
-
-  /* Khung ngắm xanh lá + Tia Laser nằm độc lập bên ngoài không bị xóa */
-  .aim { position: absolute; top: 16%; left: 15%; width: 70%; height: 68%; border: 2px dashed rgba(255,255,255,0.7); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 15, 35, 0.45); z-index: 20; pointer-events: none; }
-  .laser { position: absolute; top: 50%; left: 18%; width: 64%; height: 2px; background: #ff1744; box-shadow: 0 0 8px 2px #ff1744; z-index: 21; pointer-events: none; }
+  body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: #fff; }
+  /* Khung Camera vừa khít với kích thước thật của video iPad để không bị 2 mảng đen thừa 2 bên */
+  #reader { position: relative; width: 100%; max-width: 390px; min-height: 230px; max-height: 250px; margin: auto; border: 3px solid #003366; border-radius: 10px; overflow: hidden; background: #111; }
+  #reader video { max-height: 250px !important; width: 100% !important; object-fit: cover !important; transform: scale(2.2); transform-origin: center center; }
 </style>
 </head>
 <body>
-<div id="bg" style="text-align:center;padding:10px 14px;max-width:560px;margin:auto;transition:0.2s;">
-  
-  <!-- Header có ghi v3.0 để kiểm tra cập nhật -->
-  <div style="background:linear-gradient(135deg, #002b5c, #004494);color:#fff;padding:10px;border-radius:12px;margin-bottom:8px;box-shadow:0 3px 8px rgba(0,43,92,0.2);">
+<div id="bg" style="font-family:Arial;text-align:center;padding:8px 12px;max-width:600px;margin:auto;transition:0.2s;">
+  <div style="background:#003366;color:#fff;padding:8px;border-radius:10px;margin-bottom:8px;">
     <h2 style="margin:0;font-size:20px;letter-spacing:1px;">MATERIAL SMART COUNTER</h2>
-    <div style="font-size:12px;color:#ffd700;margin-top:3px;font-weight:bold;">Created by: Tuan.NQ (v3.0)</div>
+    <div style="font-size:12px;color:#ffd700;margin-top:3px;font-weight:bold;">Created by: Tuan.NQ</div>
   </div>
-
-  <!-- Dashboard Tổng Số -->
-  <div style="display:flex;justify-content:space-around;align-items:center;background:#fff;padding:8px;border-radius:12px;margin-bottom:8px;border:1px solid #dce1e7;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
-    <div style="flex:1;">
-      <div style="font-size:12px;color:#666;font-weight:bold;">TOTAL QTY</div>
-      <div id="t" style="color:#d9534f;font-size:38px;font-weight:800;line-height:1.1;">0</div>
-    </div>
-    <div style="border-left:2px solid #eee;height:42px;"></div>
-    <div style="flex:1;">
-      <div style="font-size:12px;color:#666;font-weight:bold;">BOXES</div>
-      <div id="c" style="color:#0275d8;font-size:38px;font-weight:800;line-height:1.1;">0</div>
-    </div>
+  <div style="display:flex;justify-content:space-around;align-items:center;background:#f4f6f9;padding:6px;border-radius:10px;margin-bottom:8px;border:2px solid #dcdcdc;">
+    <div><div style="font-size:12px;color:#555;font-weight:bold;">TOTAL QTY</div><div id="t" style="color:#d9534f;font-size:36px;font-weight:bold;">0</div></div>
+    <div style="border-left:2px solid #ccc;height:40px;"></div>
+    <div><div style="font-size:12px;color:#555;font-weight:bold;">BOXES</div><div id="c" style="color:#0275d8;font-size:36px;font-weight:bold;">0</div></div>
   </div>
   
-  <!-- Khung Camera tràn viền + Tâm ngắm -->
-  <div class="cam-box">
-    <div id="reader"></div>
-    <div class="aim"></div>
-    <div class="laser"></div>
+  <div id="reader"></div>
+
+  <div style="display:flex;gap:6px;margin:8px 0;">
+    <button id="mAuto" onclick="setM(1)" style="flex:1;padding:8px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:6px;background:#003366;color:#fff;">CHẾ ĐỘ: TỰ ĐỘNG</button>
+    <button id="mMan" onclick="setM(0)" style="flex:1;padding:8px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:6px;background:#fff;color:#003366;">CHẾ ĐỘ: BẤM NÚT</button>
+    <button id="btnRs" onclick="rs()" style="padding:8px 12px;font-size:14px;background:#d9534f;color:#fff;border:none;border-radius:6px;font-weight:bold;">RESET</button>
   </div>
-
-  <!-- Thanh báo trạng thái chống quét trùng -->
-  <div id="status" style="min-height:22px;font-size:14px;font-weight:bold;color:#003366;margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;">
-    <span>Sẵn sàng quét (Đã bật khóa chống trùng hộp)</span>
-  </div>
-
-  <!-- Thanh điều khiển Chế độ -->
-  <div style="display:flex;gap:8px;margin-bottom:8px;">
-    <button id="mAuto" onclick="setM(1)" style="flex:1;padding:10px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:8px;background:#003366;color:#fff;">CHẾ ĐỘ: TỰ ĐỘNG</button>
-    <button id="mMan" onclick="setM(0)" style="flex:1;padding:10px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:8px;background:#fff;color:#003366;">CHẾ ĐỘ: BẤM NÚT</button>
-    <button id="btnRs" onclick="rs()" style="padding:10px 16px;font-size:14px;background:#d9534f;color:#fff;border:none;border-radius:8px;font-weight:bold;">RESET</button>
-  </div>
-
-  <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;">QUÉT HỘP NÀY (SCAN)</button>
-
-  <!-- Danh sách Hộp -->
-  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:230px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+  <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
+  <div style="background:#fff;border:1px solid #ccc;border-radius:8px;height:210px;overflow-y:auto;padding:5px 12px;text-align:left;">
     <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
   </div>
 </div>
 
 <script>
-window.items=[]; window.mode=1; window.ready=false; window.rsWait=false; window.dupCandidate=0;
+window.items=[];window.mode=1;window.ready=false;window.rsWait=false;
+window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioContext)();let osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=1200;osc.connect(ctx.destination);osc.start();setTimeout(()=>osc.stop(),120);}catch(e){}};
+window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
+window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-window.beep=function(freq, time){
-  try{
-    let ctx=new(window.AudioContext||window.webkitAudioContext)();
-    let osc=ctx.createOscillator(); osc.type='sine';
-    osc.frequency.value = freq || 1200;
-    osc.connect(ctx.destination); osc.start();
-    setTimeout(()=>osc.stop(), time || 120);
-  }catch(e){}
-};
-
-window.setM=function(m){
-  window.mode=m; window.ready=false;
-  document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';
-  document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';
-  document.getElementById('mMan').style.background=m===0?'#003366':'#fff';
-  document.getElementById('mMan').style.color=m===0?'#fff':'#003366';
-  document.getElementById('trig').style.display=m===0?'block':'none';
-};
-
-window.arm=function(){
-  window.ready=true;
-  document.getElementById('trig').style.background='#f0ad4e';
-  document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';
-};
-
-window.render=function(){
-  let tot=window.items.reduce((a,b)=>a+b,0);
-  document.getElementById('t').innerText=tot.toLocaleString();
-  document.getElementById('c').innerText=window.items.length;
-  let html='';
-  for(let i=window.items.length-1;i>=0;i--){
-    let isL=(i===window.items.length-1);
-    let bgR=isL?'background:#e8f5e9;border-left:4px solid #28a745;padding-left:8px;':'';
-    html+='<li style="padding:9px 4px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;align-items:center;border-radius:4px;'+bgR+'"><span><b style="color:#003366;">Box #'+(i+1)+':</b> <b>'+window.items[i].toLocaleString()+'</b> pcs</span><button onclick="del('+i+')" style="background:#ff4d4d;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:14px;font-weight:bold;">Del</button></li>';
+// Khôi phục chính xác 100% hàm Zoom phần cứng 2.2x của bản 05:25
+window.lockZoom=function(){
+  let v = document.querySelector('#reader video');
+  if(v){
+    v.style.transform = 'scale(2.2)';
+    let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
+    if(tr && tr.getCapabilities && tr.getCapabilities().zoom){
+      tr.applyConstraints({advanced: [{zoom: 2.2}]}).then(()=>{
+        v.style.transform = 'scale(1)';
+      }).catch(()=>{});
+    }
   }
-  document.getElementById('l').innerHTML=html;
 };
 
-// Hàm thêm số có tích hợp CHỐNG QUÉT TRÙNG TOÀN DANH SÁCH (Lia quay lại hộp cũ sẽ tự động chặn)
+window.render=function(){let tot=window.items.reduce((a,b)=>a+b,0);document.getElementById('t').innerText=tot.toLocaleString();document.getElementById('c').innerText=window.items.length;let html='';for(let i=window.items.length-1;i>=0;i--){html+='<li style="padding:7px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><span><b>Box #'+(i+1)+':</b> '+window.items[i].toLocaleString()+' pcs</span><button onclick="del('+i+')" style="background:#ff4d4d;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:14px;">Del</button></li>';}document.getElementById('l').innerHTML=html;};
+
+// Chống quét trùng âm thầm: ở chế độ Tự động, số nào đã có trong danh sách thì tự bỏ qua
 window.add=function(v){
   let n=parseInt(v.trim());
-  if(isNaN(n)||n<=1000||n>=60000) return;
-
+  if(isNaN(n)||n<=1000||n>=60000)return;
   if(window.mode===0){
-    if(!window.ready) return;
+    if(!window.ready)return;
     window.ready=false;
     document.getElementById('trig').style.background='#0275d8';
     document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';
-  } else {
-    // Kiểm tra nếu số này đã từng được quét trong danh sách rồi (Chống lia máy quay lại bị ăn đúp)
-    if(window.items.includes(n)){
-      if(window.dupCandidate !== n){
-        window.dupCandidate = n;
-        let idx = window.items.indexOf(n) + 1;
-        document.getElementById('status').innerHTML = '<span style="color:#d9534f;">Đã có ở Box #'+idx+' ('+n.toLocaleString()+')!</span> <button onclick="forceAdd('+n+')" style="background:#f0ad4e;color:#fff;border:none;border-radius:4px;padding:3px 8px;font-size:13px;font-weight:bold;">+ Cộng thêm nếu 2 hộp trùng số</button>';
-      }
-      return;
-    }
+  }else{
+    if(window.items.includes(n))return;
   }
-
-  window.dupCandidate = n;
   window.items.push(n);
-  window.beep(1200, 120);
-  document.getElementById('status').innerHTML = '<span style="color:#28a745;">+ Đã nhận Box #'+window.items.length+': '+n.toLocaleString()+' pcs</span>';
+  window.beep();
   document.getElementById('bg').style.background='#a8f0c6';
   setTimeout(()=>{document.getElementById('bg').style.background='transparent';},300);
   window.render();
 };
 
-// Nút cho phép cộng nếu thực tế có 2 hộp khác nhau nhưng trùng khít cả 5 chữ số
-window.forceAdd=function(n){
-  window.items.push(n);
-  window.beep(1200, 120);
-  document.getElementById('status').innerHTML = '<span style="color:#28a745;">+ Đã cộng thêm hộp trùng số: '+n.toLocaleString()+' pcs</span>';
-  window.render();
-};
-
-window.del=function(idx){
-  window.items.splice(idx,1);
-  window.dupCandidate=0;
-  document.getElementById('status').innerHTML = '<span>Đã xóa 1 hộp</span>';
-  window.render();
-};
-
-window.rs=function(){
-  let b=document.getElementById('btnRs');
-  if(!window.rsWait){
-    window.rsWait=true; b.innerText='XÓA?'; b.style.background='#ff0000';
-    setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);
-  } else {
-    window.rsWait=false; b.innerText='RESET'; b.style.background='#d9534f';
-    window.items=[]; window.dupCandidate=0; window.ready=false;
-    document.getElementById('trig').style.background='#0275d8';
-    document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';
-    document.getElementById('status').innerHTML = '<span>Đã xóa sạch dữ liệu! Sẵn sàng quét mới.</span>';
-    window.render();
-  }
-};
+window.del=function(idx){window.items.splice(idx,1);window.render();};
+window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
 
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
   h.start({facingMode:'environment'},{
     fps:25,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.90), height: Math.floor(h*0.80)}; },
+    qrbox: function(w, h){ return {width: Math.floor(w*0.88), height: Math.floor(h*0.65)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
     videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
-    // Ép phóng to 2.4x tràn viền xóa sạch 2 dải đen
-    setInterval(()=>{
-      let v = document.querySelector('#reader video');
-      if(v){
-        v.style.width = '100%';
-        v.style.height = '230px';
-        v.style.objectFit = 'cover';
-        v.style.transform = 'scale(2.4)';
-      }
-    }, 300);
+    window.lockZoom();
+    setTimeout(window.lockZoom, 500);
+    setTimeout(window.lockZoom, 1200);
   });
 };
 window.onload=function(){window.startCam();};
