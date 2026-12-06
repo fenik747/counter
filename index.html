@@ -8,13 +8,13 @@
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
   #reader { position: relative; }
-  /* Giữ nguyên 100% giao diện khung lớn tràn viền rất đẹp của ảnh 15:59 */
-  #reader video { min-width: 100% !important; width: 100% !important; min-height: 380px !important; max-height: 380px !important; object-fit: cover !important; }
-  #qr-shaded-region { border-color: rgba(0, 20, 45, 0.22) !important; }
+  /* Mở chiều cao lên 400px và hạ scale xuống 1.35 (thay vì 2.2) để KHÔNG bị zoom cận, thấy rõ tổng quát nhiều hộp trên dưới */
+  #reader video { max-height: 400px !important; width: 100% !important; object-fit: contain !important; transform: scale(1.35); transform-origin: center center; }
+  #qr-shaded-region { border-color: rgba(0, 20, 45, 0.20) !important; }
 </style>
 </head>
 <body>
-<div id="bg" style="font-family:Arial;text-align:center;padding:8px 14px;max-width:680px;margin:auto;transition:0.2s;">
+<div id="bg" style="font-family:Arial;text-align:center;padding:8px 14px;max-width:600px;margin:auto;transition:0.2s;">
   <div style="background:linear-gradient(135deg, #002b5c, #004080);color:#fff;padding:8px 10px;border-radius:12px;margin-bottom:8px;box-shadow:0 3px 8px rgba(0,43,92,0.2);">
     <h2 style="margin:0;font-size:20px;letter-spacing:1px;">MATERIAL SMART COUNTER</h2>
     <div style="font-size:12px;color:#ffd700;margin-top:2px;font-weight:bold;">Created by: Tuan.NQ</div>
@@ -32,7 +32,8 @@
     </div>
   </div>
   
-  <div id="reader" style="width:100%;min-height:380px;max-height:380px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
+  <!-- Giữ nguyên cấu trúc #reader của bản 15:45 nhưng mở cao lên 400px để thấy tổng quát cả dãy hộp -->
+  <div id="reader" style="width:100%;min-height:380px;max-height:400px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
     <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
 
@@ -44,7 +45,7 @@
   
   <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
   
-  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:210px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:200px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
     <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
   </div>
 </div>
@@ -55,28 +56,17 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// Kích hoạt thêm bộ phóng đại trung tâm (Center-Crop Super Resolution) giúp bắt mã nhỏ ở xa cực nhạy
-window.boostFarScan=function(){
+// Giữ đúng cơ chế của bản 15:45 nhưng dùng mức scale(1.35) thay vì 2.2 để góc nhìn rộng, thấy được nhiều hộp cùng lúc
+window.lockZoom=function(){
   let v = document.querySelector('#reader video');
-  if(!v) return;
-  let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
-  if(tr && tr.getCapabilities){
-    let cap = tr.getCapabilities();
-    if(cap.zoom) tr.applyConstraints({advanced: [{zoom: Math.min(2.2, cap.zoom.max)}]}).catch(()=>{});
-    if(cap.focusMode && cap.focusMode.includes('continuous')) tr.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(()=>{});
-  }
-  // Nếu trình duyệt hỗ trợ BarcodeDetector phần cứng, quét trực tiếp trên luồng video gốc độ phân giải tối đa
-  if('BarcodeDetector' in window){
-    try{
-      let bd = new BarcodeDetector({formats: ['code_128', 'code_39', 'ean_13', 'itf']});
-      setInterval(()=>{
-        if(v.readyState >= 2){
-          bd.detect(v).then(codes => {
-            codes.forEach(c => window.add(c.rawValue));
-          }).catch(()=>{});
-        }
-      }, 100);
-    }catch(e){}
+  if(v){
+    v.style.transform = 'scale(1.35)';
+    let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
+    if(tr && tr.getCapabilities && tr.getCapabilities().zoom){
+      tr.applyConstraints({advanced: [{zoom: 1.5}]}).then(()=>{
+        v.style.transform = 'scale(1)';
+      }).catch(()=>{});
+    }
   }
 };
 
@@ -97,17 +87,18 @@ window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)r
 window.del=function(idx){window.items.splice(idx,1);window.render();};
 window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
 
+// Giữ nguyên 100% hàm startCam của bản 15:45 đang chạy cực tốt
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
-  // Tăng độ phân giải luồng gốc lên 4K (3840x2160) để khi đứng xa các vạch nhỏ vẫn sắc nét tuyệt đối
   h.start({facingMode:'environment'},{
-    fps:30,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.80), height: Math.floor(h*0.65)}; },
+    fps:25,
+    qrbox: function(w, h){ return {width: Math.floor(w*0.88), height: Math.floor(h*0.65)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
-    videoConstraints:{facingMode:'environment',width:{ideal:3840},height:{ideal:2160}}
+    videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
-    window.boostFarScan();
-    setTimeout(window.boostFarScan, 600);
+    window.lockZoom();
+    setTimeout(window.lockZoom, 500);
+    setTimeout(window.lockZoom, 1200);
   });
 };
 window.onload=function(){window.startCam();};
