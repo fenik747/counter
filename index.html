@@ -8,9 +8,8 @@
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
   #reader { position: relative; }
-  /* Mở rộng khung Video cao lên 380px và tràn 100% chiều ngang để thấy toàn cảnh dãy hộp dao */
-  #reader video { min-width: 100% !important; width: 100% !important; min-height: 380px !important; max-height: 380px !important; object-fit: cover !important; transform: scale(1.45); transform-origin: center center; }
-  /* Làm trong suốt vùng xung quanh 4 góc trắng để mắt nhìn thấy rõ toàn bộ các hộp xung quanh */
+  /* Giữ nguyên khung 380px tràn viền tuyệt đẹp của ảnh 15:53, nhưng bỏ scale thừa để góc nhìn rộng và khớp 1:1 với bộ đọc */
+  #reader video { min-width: 100% !important; width: 100% !important; min-height: 380px !important; max-height: 380px !important; object-fit: cover !important; transform: scale(1) !important; }
   #qr-shaded-region { border-color: rgba(0, 20, 45, 0.22) !important; }
 </style>
 </head>
@@ -33,7 +32,6 @@
     </div>
   </div>
   
-  <!-- Khung Camera LỚN (Cao 380px, Rộng 680px) giúp nhìn bao quát cả dãy hộp -->
   <div id="reader" style="width:100%;min-height:380px;max-height:380px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
     <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
@@ -57,16 +55,13 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// Giữ nguyên lõi Zoom 2.2x của bản 15:45 nhưng mở rộng góc nhìn hiển thị (scale 1.45) để thấy được nhiều hộp xung quanh
+// Chỉ dùng Zoom phần cứng vừa phải (1.5x) để kết hợp với khung 380px tạo ra độ phóng vừa tầm mắt và nét căng từ xa
 window.lockZoom=function(){
   let v = document.querySelector('#reader video');
   if(v){
-    v.style.transform = 'scale(1.45)';
     let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
     if(tr && tr.getCapabilities && tr.getCapabilities().zoom){
-      tr.applyConstraints({advanced: [{zoom: 2.2}]}).then(()=>{
-        v.style.transform = 'scale(1)';
-      }).catch(()=>{});
+      tr.applyConstraints({advanced: [{zoom: 1.5}]}).catch(()=>{});
     }
   }
 };
@@ -88,18 +83,16 @@ window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)r
 window.del=function(idx){window.items.splice(idx,1);window.render();};
 window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
 
-// Giữ nguyên 100% thông số quét của bản 15:45
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
   h.start({facingMode:'environment'},{
     fps:25,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.72), height: Math.floor(h*0.58)}; },
+    qrbox: function(w, h){ return {width: Math.floor(w*0.80), height: Math.floor(h*0.65)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
     videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
     window.lockZoom();
     setTimeout(window.lockZoom, 500);
-    setTimeout(window.lockZoom, 1200);
   });
 };
 window.onload=function(){window.startCam();};
