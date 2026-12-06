@@ -8,9 +8,8 @@
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
   #reader { position: relative; }
-  /* Giữ nguyên độ nhạy của bản 16:45, mở rộng khung quan sát để thấy rõ các hộp trên và dưới */
-  #reader video { max-height: 380px !important; width: 100% !important; object-fit: contain !important; transform: scale(1.65); transform-origin: center center; }
-  /* Làm trong suốt vùng bên ngoài 4 dấu ngoặc để mắt quan sát rõ toàn bộ các hộp xung quanh, nhưng máy chỉ quét bên trong 4 dấu ngoặc ở giữa */
+  /* Giữ nguyên khung nhìn thấy 3 hộp của ảnh 16:52 */
+  #reader video { max-height: 380px !important; width: 100% !important; object-fit: contain !important; transform: scale(1.75); transform-origin: center center; }
   #qr-shaded-region { border-color: rgba(0, 20, 45, 0.18) !important; }
 </style>
 </head>
@@ -33,7 +32,6 @@
     </div>
   </div>
   
-  <!-- Khung quan sát rộng rãi có viền chuẩn công nghiệp -->
   <div id="reader" style="width:100%;min-height:360px;max-height:380px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
     <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
@@ -57,14 +55,14 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// Giữ nguyên 100% hàm lockZoom của bản 16:45
+// Tăng Zoom phần cứng lên 2.0x để lấy nét sắc căng từ khoảng cách đứng thẳng lưng, nhưng giữ scale hiển thị 1.75 để vẫn thấy đủ 3 hộp
 window.lockZoom=function(){
   let v = document.querySelector('#reader video');
   if(v){
-    v.style.transform = 'scale(1.65)';
+    v.style.transform = 'scale(1.75)';
     let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
     if(tr && tr.getCapabilities && tr.getCapabilities().zoom){
-      tr.applyConstraints({advanced: [{zoom: 1.65}]}).then(()=>{
+      tr.applyConstraints({advanced: [{zoom: 2.0}]}).then(()=>{
         v.style.transform = 'scale(1)';
       }).catch(()=>{});
     }
@@ -90,12 +88,12 @@ window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){w
 
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
-  // Thu nhỏ 4 dấu ngoặc về đúng chính giữa tâm (rộng 48%, cao 24% ~ vừa khít 1 hộp ở giữa), các hộp trên và dưới chỉ để quan sát!
+  // Bù tỷ lệ cắt ở giữa (w*0.56, h*0.42) + Độ phân giải cao 2560x1920 để đứng xa như tấm ảnh 1 là bắt dính ngay hộp giữa mà không ăn lan sang hộp trên/dưới
   h.start({facingMode:'environment'},{
     fps:25,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.48), height: Math.floor(h*0.24)}; },
+    qrbox: function(w, h){ return {width: Math.floor(w*0.56), height: Math.floor(h*0.42)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
-    videoConstraints:{facingMode:'environment',width:{ideal:2048},height:{ideal:1536}}
+    videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1920}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
     window.lockZoom();
     setTimeout(window.lockZoom, 500);
