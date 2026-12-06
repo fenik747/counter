@@ -7,11 +7,11 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
-  #reader { position: relative; border: none !important; }
-  /* GIỮ NGUYÊN 100% THÔNG SỐ CỦA BẢN 16:23 ĐỂ QUÉT SIÊU NHẠY */
+  #reader { position: relative; }
+  /* Giữ nguyên độ nhạy của bản 16:45, mở rộng khung quan sát để thấy rõ các hộp trên và dưới */
   #reader video { max-height: 380px !important; width: 100% !important; object-fit: contain !important; transform: scale(1.65); transform-origin: center center; }
-  /* Thu gọn 4 góc trắng vào đúng vùng hình ảnh ở giữa và làm nền 2 bên sáng nhẹ nhàng, xóa cảm giác 2 cục đen nặng nề */
-  #qr-shaded-region { border-color: rgba(244, 246, 249, 0.88) !important; }
+  /* Làm trong suốt vùng bên ngoài 4 dấu ngoặc để mắt quan sát rõ toàn bộ các hộp xung quanh, nhưng máy chỉ quét bên trong 4 dấu ngoặc ở giữa */
+  #qr-shaded-region { border-color: rgba(0, 20, 45, 0.18) !important; }
 </style>
 </head>
 <body>
@@ -33,8 +33,8 @@
     </div>
   </div>
   
-  <!-- NGUYÊN BẢN 100% KHUNG #reader CỦA LÚC 16:23 (Chỉ đổi màu nền 2 bên từ Đen sang Sáng tiệp màu web) -->
-  <div id="reader" style="width:100%;min-height:360px;max-height:380px;margin:auto;border-radius:12px;overflow:hidden;background:#f4f6f9;display:flex;align-items:center;justify-content:center;">
+  <!-- Khung quan sát rộng rãi có viền chuẩn công nghiệp -->
+  <div id="reader" style="width:100%;min-height:360px;max-height:380px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
     <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
 
@@ -57,7 +57,7 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// NGUYÊN BẢN 100% HÀM LOCKZOOM CỦA LÚC 16:23
+// Giữ nguyên 100% hàm lockZoom của bản 16:45
 window.lockZoom=function(){
   let v = document.querySelector('#reader video');
   if(v){
@@ -88,12 +88,12 @@ window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)r
 window.del=function(idx){window.items.splice(idx,1);window.render();};
 window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
 
-// NGUYÊN BẢN 100% HÀM STARTCAM CỦA LÚC 16:23 (Chỉ chỉnh w*0.58 để 4 góc ngoặc trắng thu gọn vừa khít vào mép hình ở giữa)
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
+  // Thu nhỏ 4 dấu ngoặc về đúng chính giữa tâm (rộng 48%, cao 24% ~ vừa khít 1 hộp ở giữa), các hộp trên và dưới chỉ để quan sát!
   h.start({facingMode:'environment'},{
     fps:25,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.58), height: Math.floor(h*0.85)}; },
+    qrbox: function(w, h){ return {width: Math.floor(w*0.48), height: Math.floor(h*0.24)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
     videoConstraints:{facingMode:'environment',width:{ideal:2048},height:{ideal:1536}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
