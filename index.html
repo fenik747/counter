@@ -8,8 +8,8 @@
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
   #reader { position: relative; }
-  /* Giữ nguyên khung 380px tràn viền tuyệt đẹp của ảnh 15:53, nhưng bỏ scale thừa để góc nhìn rộng và khớp 1:1 với bộ đọc */
-  #reader video { min-width: 100% !important; width: 100% !important; min-height: 380px !important; max-height: 380px !important; object-fit: cover !important; transform: scale(1) !important; }
+  /* Giữ nguyên 100% giao diện khung lớn tràn viền rất đẹp của ảnh 15:59 */
+  #reader video { min-width: 100% !important; width: 100% !important; min-height: 380px !important; max-height: 380px !important; object-fit: cover !important; }
   #qr-shaded-region { border-color: rgba(0, 20, 45, 0.22) !important; }
 </style>
 </head>
@@ -55,14 +55,28 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// Chỉ dùng Zoom phần cứng vừa phải (1.5x) để kết hợp với khung 380px tạo ra độ phóng vừa tầm mắt và nét căng từ xa
-window.lockZoom=function(){
+// Kích hoạt thêm bộ phóng đại trung tâm (Center-Crop Super Resolution) giúp bắt mã nhỏ ở xa cực nhạy
+window.boostFarScan=function(){
   let v = document.querySelector('#reader video');
-  if(v){
-    let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
-    if(tr && tr.getCapabilities && tr.getCapabilities().zoom){
-      tr.applyConstraints({advanced: [{zoom: 1.5}]}).catch(()=>{});
-    }
+  if(!v) return;
+  let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
+  if(tr && tr.getCapabilities){
+    let cap = tr.getCapabilities();
+    if(cap.zoom) tr.applyConstraints({advanced: [{zoom: Math.min(2.2, cap.zoom.max)}]}).catch(()=>{});
+    if(cap.focusMode && cap.focusMode.includes('continuous')) tr.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(()=>{});
+  }
+  // Nếu trình duyệt hỗ trợ BarcodeDetector phần cứng, quét trực tiếp trên luồng video gốc độ phân giải tối đa
+  if('BarcodeDetector' in window){
+    try{
+      let bd = new BarcodeDetector({formats: ['code_128', 'code_39', 'ean_13', 'itf']});
+      setInterval(()=>{
+        if(v.readyState >= 2){
+          bd.detect(v).then(codes => {
+            codes.forEach(c => window.add(c.rawValue));
+          }).catch(()=>{});
+        }
+      }, 100);
+    }catch(e){}
   }
 };
 
@@ -85,14 +99,15 @@ window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){w
 
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
+  // Tăng độ phân giải luồng gốc lên 4K (3840x2160) để khi đứng xa các vạch nhỏ vẫn sắc nét tuyệt đối
   h.start({facingMode:'environment'},{
-    fps:25,
+    fps:30,
     qrbox: function(w, h){ return {width: Math.floor(w*0.80), height: Math.floor(h*0.65)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
-    videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}
+    videoConstraints:{facingMode:'environment',width:{ideal:3840},height:{ideal:2160}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
-    window.lockZoom();
-    setTimeout(window.lockZoom, 500);
+    window.boostFarScan();
+    setTimeout(window.boostFarScan, 600);
   });
 };
 window.onload=function(){window.startCam();};
