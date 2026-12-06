@@ -7,10 +7,54 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
-  #reader { position: relative; }
-  /* Mở rộng bề ngang hình ảnh (scale 1.65) trên cảm biến 4:3 để hình ảnh rộng rãi, cân đối mà vẫn thấy 2-3 hộp */
-  #reader video { max-height: 380px !important; width: 100% !important; object-fit: contain !important; transform: scale(1.65); transform-origin: center center; }
-  #qr-shaded-region { border-color: rgba(0, 20, 45, 0.20) !important; }
+  
+  /* Giữ nguyên kích thước thật của #reader như bản 16:23 để thuật toán nhạy 100%, nhưng làm trong suốt 2 rìa đen hai bên */
+  #reader { position: relative; background: transparent !important; border: none !important; }
+  
+  /* Đóng khung viền xanh trực tiếp lên chính thẻ Video ở giữa -> Xóa sổ hoàn toàn 2 mảng đen thừa hai bên! */
+  #reader video { 
+    max-height: 380px !important; 
+    width: auto !important; 
+    margin: auto !important;
+    object-fit: contain !important; 
+    transform: scale(1.65); 
+    transform-origin: center center;
+  }
+  
+  /* Ẩn lớp màn đen bị văng ra ngoài của thư viện và thay bằng khung ngắm chuẩn nằm gọn trong hình */
+  #qr-shaded-region { display: none !important; }
+  
+  /* Khung cửa sổ bao ngoài ôm vừa khít vùng hình ảnh thật của Camera */
+  .cam-window {
+    position: relative;
+    width: 390px;
+    height: 380px;
+    margin: auto;
+    border: 3px solid #003366;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 6px 16px rgba(0,43,92,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 4 góc ngoặc trắng nằm gọn gàng 100% bên trong hình ảnh các hộp dao */
+  .corners {
+    position: absolute;
+    inset: 22px;
+     pointer-events: none;
+    z-index: 15;
+    border-radius: 8px;
+    box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.18);
+  }
+  .corners::before, .corners::after {
+    content: ""; position: absolute; inset: 0;
+    border: 4px solid #ffffff; border-radius: 6px;
+  }
+  .corners::before { clip-path: polygon(0 0, 32px 0, 32px 32px, 0 32px, 0 0, 100% 0, calc(100% - 32px) 0, calc(100% - 32px) 32px, 100% 32px, 100% 0); }
+  .corners::after { clip-path: polygon(0 100%, 32px 100%, 32px calc(100% - 32px), 0 calc(100% - 32px), 0 100%, 100% 100%, calc(100% - 32px) 100%, calc(100% - 32px) calc(100% - 32px), 100% calc(100% - 32px), 100% 100%); }
 </style>
 </head>
 <body>
@@ -32,8 +76,12 @@
     </div>
   </div>
   
-  <div id="reader" style="width:100%;min-height:360px;max-height:380px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
-    <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
+  <!-- Cửa sổ hiển thị cắt bỏ hoàn toàn 2 mảng đen hai bên, nhưng bên trong #reader vẫn giữ kích thước 600px nguyên bản của 16:23 -->
+  <div class="cam-window">
+    <div class="corners"></div>
+    <div id="reader" style="width:600px;min-width:600px;min-height:360px;max-height:380px;display:flex;align-items:center;justify-content:center;">
+      <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
+    </div>
   </div>
 
   <div style="display:flex;gap:8px;margin:8px 0;">
@@ -55,6 +103,7 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
+// GIỮ NGUYÊN 100% HÀM LOCKZOOM CỦA BẢN 16:23
 window.lockZoom=function(){
   let v = document.querySelector('#reader video');
   if(v){
@@ -85,9 +134,9 @@ window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)r
 window.del=function(idx){window.items.splice(idx,1);window.render();};
 window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
 
+// GIỮ NGUYÊN 100% HÀM STARTCAM CỦA BẢN 16:23
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
-  // Sử dụng độ phân giải chuẩn 4:3 (2048x1536) của cảm biến iPad để hình ảnh rộng ngang tự nhiên, không bị hẹp thành khe dọc
   h.start({facingMode:'environment'},{
     fps:25,
     qrbox: function(w, h){ return {width: Math.floor(w*0.82), height: Math.floor(h*0.70)}; },
