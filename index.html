@@ -8,44 +8,45 @@
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
   #reader { position: relative; }
-  #reader video { max-height: 250px !important; width: 100% !important; object-fit: cover !important; transform: scale(2.2); transform-origin: center center; }
-  /* Làm dịu lớp khung mờ của thư viện để nhìn rõ toàn bộ tem */
-  #qr-shaded-region { border-color: rgba(0, 43, 92, 0.25) !important; }
+  /* Mở rộng khung Video cao lên 380px và tràn 100% chiều ngang để thấy toàn cảnh dãy hộp dao */
+  #reader video { min-width: 100% !important; width: 100% !important; min-height: 380px !important; max-height: 380px !important; object-fit: cover !important; transform: scale(1.45); transform-origin: center center; }
+  /* Làm trong suốt vùng xung quanh 4 góc trắng để mắt nhìn thấy rõ toàn bộ các hộp xung quanh */
+  #qr-shaded-region { border-color: rgba(0, 20, 45, 0.22) !important; }
 </style>
 </head>
 <body>
-<div id="bg" style="font-family:Arial;text-align:center;padding:10px 14px;max-width:600px;margin:auto;transition:0.2s;">
-  <div style="background:linear-gradient(135deg, #002b5c, #004080);color:#fff;padding:10px;border-radius:12px;margin-bottom:10px;box-shadow:0 3px 8px rgba(0,43,92,0.2);">
-    <h2 style="margin:0;font-size:21px;letter-spacing:1px;">MATERIAL SMART COUNTER</h2>
-    <div style="font-size:12px;color:#ffd700;margin-top:3px;font-weight:bold;">Created by: Tuan.NQ</div>
+<div id="bg" style="font-family:Arial;text-align:center;padding:8px 14px;max-width:680px;margin:auto;transition:0.2s;">
+  <div style="background:linear-gradient(135deg, #002b5c, #004080);color:#fff;padding:8px 10px;border-radius:12px;margin-bottom:8px;box-shadow:0 3px 8px rgba(0,43,92,0.2);">
+    <h2 style="margin:0;font-size:20px;letter-spacing:1px;">MATERIAL SMART COUNTER</h2>
+    <div style="font-size:12px;color:#ffd700;margin-top:2px;font-weight:bold;">Created by: Tuan.NQ</div>
   </div>
   
-  <div style="display:flex;justify-content:space-around;align-items:center;background:#fff;padding:8px;border-radius:12px;margin-bottom:10px;border:1px solid #dce1e7;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+  <div style="display:flex;justify-content:space-around;align-items:center;background:#fff;padding:6px;border-radius:12px;margin-bottom:8px;border:1px solid #dce1e7;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
     <div style="flex:1;">
       <div style="font-size:12px;color:#666;font-weight:bold;">TOTAL QTY</div>
-      <div id="t" style="color:#d9534f;font-size:40px;font-weight:800;line-height:1.1;">0</div>
+      <div id="t" style="color:#d9534f;font-size:38px;font-weight:800;line-height:1.1;">0</div>
     </div>
-    <div style="border-left:2px solid #eee;height:42px;"></div>
+    <div style="border-left:2px solid #eee;height:40px;"></div>
     <div style="flex:1;">
       <div style="font-size:12px;color:#666;font-weight:bold;">BOXES</div>
-      <div id="c" style="color:#0275d8;font-size:40px;font-weight:800;line-height:1.1;">0</div>
+      <div id="c" style="color:#0275d8;font-size:38px;font-weight:800;line-height:1.1;">0</div>
     </div>
   </div>
   
-  <!-- NGUYÊN BẢN 100% KHUNG #reader CỦA LÚC 06:05 (Giữ nguyên display:flex để tâm không bao giờ bị lệch) -->
-  <div id="reader" style="width:100%;min-height:230px;max-height:250px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
+  <!-- Khung Camera LỚN (Cao 380px, Rộng 680px) giúp nhìn bao quát cả dãy hộp -->
+  <div id="reader" style="width:100%;min-height:380px;max-height:380px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
     <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
 
-  <div style="display:flex;gap:8px;margin:10px 0;">
+  <div style="display:flex;gap:8px;margin:8px 0;">
     <button id="mAuto" onclick="setM(1)" style="flex:1;padding:10px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:8px;background:#003366;color:#fff;">CHẾ ĐỘ: TỰ ĐỘNG</button>
     <button id="mMan" onclick="setM(0)" style="flex:1;padding:10px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:8px;background:#fff;color:#003366;">CHẾ ĐỘ: BẤM NÚT</button>
     <button id="btnRs" onclick="rs()" style="padding:10px 16px;font-size:14px;background:#d9534f;color:#fff;border:none;border-radius:8px;font-weight:bold;">RESET</button>
   </div>
   
-  <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:10px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
+  <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
   
-  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:240px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:210px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
     <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
   </div>
 </div>
@@ -56,11 +57,11 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// NGUYÊN BẢN 100% HÀM LOCKZOOM CỦA LÚC 06:05
+// Giữ nguyên lõi Zoom 2.2x của bản 15:45 nhưng mở rộng góc nhìn hiển thị (scale 1.45) để thấy được nhiều hộp xung quanh
 window.lockZoom=function(){
   let v = document.querySelector('#reader video');
   if(v){
-    v.style.transform = 'scale(2.2)';
+    v.style.transform = 'scale(1.45)';
     let tr = v.srcObject ? v.srcObject.getVideoTracks()[0] : null;
     if(tr && tr.getCapabilities && tr.getCapabilities().zoom){
       tr.applyConstraints({advanced: [{zoom: 2.2}]}).then(()=>{
@@ -87,12 +88,12 @@ window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)r
 window.del=function(idx){window.items.splice(idx,1);window.render();};
 window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
 
-// NGUYÊN BẢN 100% HÀM STARTCAM CỦA LÚC 06:05 (w*0.88, h*0.65, 2560x1440)
+// Giữ nguyên 100% thông số quét của bản 15:45
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
   h.start({facingMode:'environment'},{
     fps:25,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.88), height: Math.floor(h*0.65)}; },
+    qrbox: function(w, h){ return {width: Math.floor(w*0.72), height: Math.floor(h*0.58)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
     videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
