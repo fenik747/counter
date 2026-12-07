@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Material Smart Counter</title>
+<title>Material Smart Counter - Tuan.NQ</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
   body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6f9; }
   #reader { position: relative; }
-  /* Giữ nguyên khung nhìn thấy 3 hộp của ảnh 16:52 */
-  #reader video { max-height: 380px !important; width: 100% !important; object-fit: contain !important; transform: scale(1.75); transform-origin: center center; }
+  #reader video { max-height: 360px !important; width: 100% !important; object-fit: contain !important; transform: scale(1.75); transform-origin: center center; }
   #qr-shaded-region { border-color: rgba(0, 20, 45, 0.18) !important; }
 </style>
 </head>
@@ -32,7 +31,7 @@
     </div>
   </div>
   
-  <div id="reader" style="width:100%;min-height:360px;max-height:380px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
+  <div id="reader" style="width:100%;min-height:340px;max-height:360px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
     <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
 
@@ -44,7 +43,8 @@
   
   <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
   
-  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:210px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+  <!-- Mở rộng chiều dài ô danh sách lên 340px để hiển thị được nhiều hộp hơn -->
+  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:340px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
     <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
   </div>
 </div>
@@ -55,7 +55,6 @@ window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioCo
 window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
-// Tăng Zoom phần cứng lên 2.0x để lấy nét sắc căng từ khoảng cách đứng thẳng lưng, nhưng giữ scale hiển thị 1.75 để vẫn thấy đủ 3 hộp
 window.lockZoom=function(){
   let v = document.querySelector('#reader video');
   if(v){
@@ -82,16 +81,36 @@ window.render=function(){
   document.getElementById('l').innerHTML=html;
 };
 
-window.add=function(v){let n=parseInt(v.trim());if(isNaN(n)||n<=1000||n>=60000)return;if(window.mode===0){if(!window.ready)return;window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';}else{if(window.items.includes(n))return;}window.items.push(n);window.beep();document.getElementById('bg').style.background='#a8f0c6';setTimeout(()=>{document.getElementById('bg').style.background='transparent';},300);window.render();};
+// Cho phép quét cả mã lẻ (48k-50k) lẫn Phiếu Tổng (> 1 triệu, tối đa tới 5,000,000), miễn là thuần chữ số (loại bỏ Code box có chữ P, A)
+window.add=function(v){
+  let s=v.trim();
+  if(!/^\d+$/.test(s))return;
+  let n=parseInt(s,10);
+  if(isNaN(n)||n<=100||n>=5000000)return;
+  if(window.mode===0){
+    if(!window.ready)return;
+    window.ready=false;
+    document.getElementById('trig').style.background='#0275d8';
+    document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';
+  }else{
+    if(window.items.includes(n))return;
+  }
+  window.items.push(n);
+  window.beep();
+  document.getElementById('bg').style.background='#a8f0c6';
+  setTimeout(()=>{document.getElementById('bg').style.background='transparent';},300);
+  window.render();
+};
+
 window.del=function(idx){window.items.splice(idx,1);window.render();};
 window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
 
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
-  // Bù tỷ lệ cắt ở giữa (w*0.56, h*0.42) + Độ phân giải cao 2560x1920 để đứng xa như tấm ảnh 1 là bắt dính ngay hộp giữa mà không ăn lan sang hộp trên/dưới
+  // Tăng tốc độ quét lên 30 fps và mở rộng khung bắt mã (w*0.60, h*0.54) để bắt cực nhạy ngay khi đưa tem vào mà không cần lia tìm
   h.start({facingMode:'environment'},{
-    fps:25,
-    qrbox: function(w, h){ return {width: Math.floor(w*0.56), height: Math.floor(h*0.42)}; },
+    fps:30,
+    qrbox: function(w, h){ return {width: Math.floor(w*0.60), height: Math.floor(h*0.54)}; },
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
     videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1920}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
