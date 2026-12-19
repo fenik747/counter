@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<div id="bg" style="font-family:Arial;text-align:center;padding:8px 14px;max-width:600px;margin:auto;transition:0.2s;">
+<div id="bg" style="font-family:Arial;text-align:center;padding:8px 14px;max-width:600px;margin:auto;transition:background 0.15s;">
   <div style="background:linear-gradient(135deg, #002b5c, #004080);color:#fff;padding:8px 10px;border-radius:12px;margin-bottom:8px;box-shadow:0 3px 8px rgba(0,43,92,0.2);">
     <h2 style="margin:0;font-size:20px;letter-spacing:1px;">MATERIAL SMART COUNTER</h2>
     <div style="font-size:12px;color:#ffd700;margin-top:2px;font-weight:bold;">Created by: Tuan.NQ</div>
@@ -31,11 +31,16 @@
     </div>
   </div>
   
-  <div id="reader" style="width:100%;min-height:340px;max-height:360px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);">
+  <div id="reader" style="width:100%;min-height:340px;max-height:360px;margin:auto;border:3px solid #003366;border-radius:12px;overflow:hidden;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.12);transition:border-color 0.2s;">
     <button onclick="startCam()" style="font-size:16px;padding:12px 20px;background:#28a745;color:#fff;border:none;border-radius:8px;font-weight:bold;z-index:20;">BẬT CAMERA</button>
   </div>
 
-  <div style="display:flex;gap:8px;margin:8px 0;">
+  <!-- Thanh trạng thái phân biệt rõ: Đã nhận (Xanh) vs Trùng mã (Vàng cam) -->
+  <div id="msg" style="min-height:24px;margin-top:6px;font-size:15px;font-weight:bold;color:#003366;display:flex;align-items:center;justify-content:center;">
+    Đưa mã Quantity (4-5 chữ số) vào khung ngắm
+  </div>
+
+  <div style="display:flex;gap:8px;margin:6px 0 8px 0;">
     <button id="mAuto" onclick="setM(1)" style="flex:1;padding:10px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:8px;background:#003366;color:#fff;">CHẾ ĐỘ: TỰ ĐỘNG</button>
     <button id="mMan" onclick="setM(0)" style="flex:1;padding:10px;font-size:14px;font-weight:bold;border:2px solid #003366;border-radius:8px;background:#fff;color:#003366;">CHẾ ĐỘ: BẤM NÚT</button>
     <button id="btnRs" onclick="rs()" style="padding:10px 16px;font-size:14px;background:#d9534f;color:#fff;border:none;border-radius:8px;font-weight:bold;">RESET</button>
@@ -43,16 +48,26 @@
   
   <button id="trig" onclick="arm()" style="display:none;width:100%;margin-bottom:8px;padding:14px;font-size:20px;background:#0275d8;color:#fff;border:none;border-radius:8px;font-weight:bold;box-shadow:0 3px 5px rgba(0,0,0,0.2);">QUÉT HỘP NÀY (SCAN)</button>
   
-  <!-- Mở rộng chiều dài ô danh sách lên 340px để hiển thị được nhiều hộp hơn -->
-  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:340px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+  <div style="background:#fff;border:1px solid #dce1e7;border-radius:12px;height:320px;overflow-y:auto;padding:6px 14px;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
     <ul id="l" style="font-size:18px;margin:0;padding:0;list-style:none;"></ul>
   </div>
 </div>
 
 <script>
 window.items=[];window.mode=1;window.ready=false;window.rsWait=false;
+window.pendingVal=0;window.pendingCount=0;window.flashTimer=null;window.lastDupWarn=0;
+
 window.beep=function(){try{let ctx=new(window.AudioContext||window.webkitAudioContext)();let osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=1200;osc.connect(ctx.destination);osc.start();setTimeout(()=>osc.stop(),120);}catch(e){}};
-window.setM=function(m){window.mode=m;window.ready=false;document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';document.getElementById('mMan').style.background=m===0?'#003366':'#fff';document.getElementById('mMan').style.color=m===0?'#fff':'#003366';document.getElementById('trig').style.display=m===0?'block':'none';};
+
+window.setM=function(m){
+  window.mode=m;window.ready=false;
+  document.getElementById('mAuto').style.background=m===1?'#003366':'#fff';
+  document.getElementById('mAuto').style.color=m===1?'#fff':'#003366';
+  document.getElementById('mMan').style.background=m===0?'#003366':'#fff';
+  document.getElementById('mMan').style.color=m===0?'#fff':'#003366';
+  document.getElementById('trig').style.display=m===0?'block':'none';
+};
+
 window.arm=function(){window.ready=true;document.getElementById('trig').style.background='#f0ad4e';document.getElementById('trig').innerText='ĐANG ĐỌC MÃ...';};
 
 window.lockZoom=function(){
@@ -81,36 +96,96 @@ window.render=function(){
   document.getElementById('l').innerHTML=html;
 };
 
-// Cho phép quét cả mã lẻ (48k-50k) lẫn Phiếu Tổng (> 1 triệu, tối đa tới 5,000,000), miễn là thuần chữ số (loại bỏ Code box có chữ P, A)
 window.add=function(v){
   let s=v.trim();
-  if(!/^\d+$/.test(s))return;
+  // 1. Chỉ nhận chuỗi hoàn toàn là chữ số, độ dài từ 4 đến 5 chữ số (Chặn tuyệt đối số > 1 triệu của Phiếu Tổng hoặc mã rác)
+  if(!/^\d{4,5}$/.test(s)) return;
   let n=parseInt(s,10);
-  if(isNaN(n)||n<=100||n>=5000000)return;
+  // 2. Giới hạn cứng số lượng hộp dao hợp lệ từ 1,000 đến 65,000 pcs
+  if(isNaN(n) || n<1000 || n>65000) return;
+
+  // 3. Cơ chế Xác nhận kép (Double-Check 2 khung hình liên tiếp khớp nhau) để chống đọc sai số khi lia camera bị nhòe
+  if(n === window.pendingVal){
+    window.pendingCount++;
+  } else {
+    window.pendingVal = n;
+    window.pendingCount = 1;
+    return;
+  }
+  if(window.pendingCount < 2) return;
+
+  let msgEl = document.getElementById('msg');
+  let rdrEl = document.getElementById('reader');
+
   if(window.mode===0){
-    if(!window.ready)return;
+    if(!window.ready) return;
     window.ready=false;
     document.getElementById('trig').style.background='#0275d8';
     document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';
-  }else{
-    if(window.items.includes(n))return;
+  } else {
+    // 4. Nếu mã ĐÃ QUÉT RỒI: Không nháy xanh, báo viền Vàng Cam để người dùng biết ngay mã này đã có
+    if(window.items.includes(n)){
+      let now = Date.now();
+      if(now - window.lastDupWarn > 800){
+        window.lastDupWarn = now;
+        let boxIdx = window.items.indexOf(n) + 1;
+        msgEl.style.color = '#d9534f';
+        msgEl.innerText = 'Đã bỏ qua: Số ' + n.toLocaleString() + ' đã có ở Box #' + boxIdx + '!';
+        rdrEl.style.borderColor = '#f0ad4e';
+        setTimeout(()=>{ rdrEl.style.borderColor = '#003366'; }, 400);
+      }
+      return;
+    }
   }
+
+  // 5. Mã MỚI hợp lệ: Cộng tổng + Kêu Bíp + Nháy Xanh Lá rõ ràng
   window.items.push(n);
   window.beep();
+  msgEl.style.color = '#28a745';
+  msgEl.innerText = 'Đã cộng Box #' + window.items.length + ': ' + n.toLocaleString() + ' pcs';
+  rdrEl.style.borderColor = '#28a745';
+  
+  if(window.flashTimer) clearTimeout(window.flashTimer);
   document.getElementById('bg').style.background='#a8f0c6';
-  setTimeout(()=>{document.getElementById('bg').style.background='transparent';},300);
+  window.flashTimer = setTimeout(()=>{
+    document.getElementById('bg').style.background='transparent';
+    rdrEl.style.borderColor = '#003366';
+  }, 350);
+  
   window.render();
 };
 
-window.del=function(idx){window.items.splice(idx,1);window.render();};
-window.rs=function(){let b=document.getElementById('btnRs');if(!window.rsWait){window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);}else{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';window.items=[];window.ready=false;document.getElementById('trig').style.background='#0275d8';document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';window.render();}};
+window.del=function(idx){
+  window.items.splice(idx,1);
+  window.pendingVal=0;
+  document.getElementById('msg').style.color='#003366';
+  document.getElementById('msg').innerText='Đã xóa 1 hộp khỏi danh sách';
+  window.render();
+};
+
+window.rs=function(){
+  let b=document.getElementById('btnRs');
+  if(!window.rsWait){
+    window.rsWait=true;b.innerText='XÓA?';b.style.background='#ff0000';
+    setTimeout(()=>{window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';},3000);
+  }else{
+    window.rsWait=false;b.innerText='RESET';b.style.background='#d9534f';
+    window.items=[];window.ready=false;window.pendingVal=0;
+    document.getElementById('trig').style.background='#0275d8';
+    document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';
+    document.getElementById('msg').style.color='#003366';
+    document.getElementById('msg').innerText='Đã xóa! Sẵn sàng quét PO mới.';
+    window.render();
+  }
+};
 
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
-  // Tăng tốc độ quét lên 30 fps và mở rộng khung bắt mã (w*0.60, h*0.54) để bắt cực nhạy ngay khi đưa tem vào mà không cần lia tìm
+  // Chỉ định đích danh chuẩn mã 1D trên phiếu cân (CODE_128, CODE_39) để không đọc nhầm mã rác
   h.start({facingMode:'environment'},{
     fps:30,
     qrbox: function(w, h){ return {width: Math.floor(w*0.60), height: Math.floor(h*0.54)}; },
+    formatsToSupport: [ Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39 ],
     experimentalFeatures:{useBarCodeDetectorIfSupported:true},
     videoConstraints:{facingMode:'environment',width:{ideal:2560},height:{ideal:1920}}
   },function(txt){window.add(txt);},function(err){}).then(()=>{
