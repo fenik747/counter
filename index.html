@@ -98,13 +98,12 @@ window.render=function(){
 
 window.add=function(v){
   let s=v.trim();
-  // 1. Chỉ nhận chuỗi hoàn toàn là chữ số, độ dài từ 4 đến 5 chữ số (Chặn tuyệt đối số > 1 triệu của Phiếu Tổng hoặc mã rác)
-  if(!/^\d{4,5}$/.test(s)) return;
+  // Chỉ nhận chuỗi hoàn toàn là chữ số (Loại bỏ mã Code box có chứa chữ cái P, A)
+  if(!/^\d+$/.test(s)) return;
   let n=parseInt(s,10);
-  // 2. Giới hạn cứng số lượng hộp dao hợp lệ từ 1,000 đến 65,000 pcs
-  if(isNaN(n) || n<1000 || n>65000) return;
+  if(isNaN(n) || n<=0) return;
 
-  // 3. Cơ chế Xác nhận kép (Double-Check 2 khung hình liên tiếp khớp nhau) để chống đọc sai số khi lia camera bị nhòe
+  // Cơ chế Xác nhận kép (Double-Check 2 khung hình liên tiếp khớp nhau)
   if(n === window.pendingVal){
     window.pendingCount++;
   } else {
@@ -118,12 +117,14 @@ window.add=function(v){
   let rdrEl = document.getElementById('reader');
 
   if(window.mode===0){
+    // CHẾ ĐỘ BẤM NÚT (MANUAL): Quét được TẤT CẢ (Cả mã trùng lẫn mã > 1 triệu)
     if(!window.ready) return;
     window.ready=false;
     document.getElementById('trig').style.background='#0275d8';
     document.getElementById('trig').innerText='QUÉT HỘP NÀY (SCAN)';
   } else {
-    // 4. Nếu mã ĐÃ QUÉT RỒI: Không nháy xanh, báo viền Vàng Cam để người dùng biết ngay mã này đã có
+    // CHẾ ĐỘ TỰ ĐỘNG (AUTO): Giới hạn cứng 1,000 - 65,000 và chặn trùng
+    if(n<1000 || n>65000) return;
     if(window.items.includes(n)){
       let now = Date.now();
       if(now - window.lastDupWarn > 800){
@@ -138,7 +139,7 @@ window.add=function(v){
     }
   }
 
-  // 5. Mã MỚI hợp lệ: Cộng tổng + Kêu Bíp + Nháy Xanh Lá rõ ràng
+  // Cộng tổng + Kêu Bíp + Nháy Xanh Lá rõ ràng
   window.items.push(n);
   window.beep();
   msgEl.style.color = '#28a745';
@@ -181,7 +182,6 @@ window.rs=function(){
 
 window.startCam=function(){
   const h=new Html5Qrcode('reader');
-  // Chỉ định đích danh chuẩn mã 1D trên phiếu cân (CODE_128, CODE_39) để không đọc nhầm mã rác
   h.start({facingMode:'environment'},{
     fps:30,
     qrbox: function(w, h){ return {width: Math.floor(w*0.60), height: Math.floor(h*0.54)}; },
